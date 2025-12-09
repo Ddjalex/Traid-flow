@@ -35,7 +35,12 @@ function initDatabase() {
             CREATE TABLE IF NOT EXISTS users (
                 id SERIAL PRIMARY KEY,
                 name VARCHAR(255) NOT NULL,
+                username VARCHAR(255) UNIQUE,
                 email VARCHAR(255) UNIQUE NOT NULL,
+                phone VARCHAR(50),
+                gender VARCHAR(20),
+                country VARCHAR(100),
+                account_type VARCHAR(255),
                 password VARCHAR(255) NOT NULL,
                 is_verified BOOLEAN DEFAULT FALSE,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -72,14 +77,14 @@ function initDatabase() {
     }
 }
 
-function createUser($name, $email, $password) {
+function createUser($name, $email, $password, $username = null, $phone = null, $gender = null, $country = null, $account_type = null) {
     $pdo = getDbConnection();
     if (!$pdo) return false;
     
     try {
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-        $stmt = $pdo->prepare("INSERT INTO users (name, email, password) VALUES (?, ?, ?) RETURNING id");
-        $stmt->execute([$name, $email, $hashedPassword]);
+        $stmt = $pdo->prepare("INSERT INTO users (name, username, email, phone, gender, country, account_type, password) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id");
+        $stmt->execute([$name, $username, $email, $phone, $gender, $country, $account_type, $hashedPassword]);
         $result = $stmt->fetch();
         return $result['id'];
     } catch (PDOException $e) {
@@ -100,6 +105,28 @@ function getUserByEmail($email) {
         error_log("Get user failed: " . $e->getMessage());
         return null;
     }
+}
+
+function getUserByUsername($username) {
+    $pdo = getDbConnection();
+    if (!$pdo) return null;
+    
+    try {
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ?");
+        $stmt->execute([$username]);
+        return $stmt->fetch();
+    } catch (PDOException $e) {
+        error_log("Get user by username failed: " . $e->getMessage());
+        return null;
+    }
+}
+
+function getUserByEmailOrUsername($identifier) {
+    $user = getUserByEmail($identifier);
+    if (!$user) {
+        $user = getUserByUsername($identifier);
+    }
+    return $user;
 }
 
 function getUserById($id) {
@@ -162,8 +189,8 @@ function verifyCode($userId, $code) {
     }
 }
 
-function verifyLogin($email, $password) {
-    $user = getUserByEmail($email);
+function verifyLogin($identifier, $password) {
+    $user = getUserByEmailOrUsername($identifier);
     if (!$user) return false;
     
     if (password_verify($password, $user['password'])) {
