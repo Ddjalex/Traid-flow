@@ -47,10 +47,22 @@ php -S 0.0.0.0:5000
 ```
 
 ## Technical Details
-- **Language**: PHP 8.2
+- **Language**: PHP 8.4
 - **Frontend**: HTML5, CSS3, Vanilla JavaScript
 - **Server Port**: 5000
-- **No database required** - Frontend-only implementation
+- **Database**: PostgreSQL (via DATABASE_URL)
+
+## Environment Variables Required
+The following environment variables must be set in Replit Secrets:
+
+| Variable | Description |
+|----------|-------------|
+| `BREVO_API_KEY` | Brevo (Sendinblue) API key for sending verification emails |
+| `DATABASE_URL` | PostgreSQL database connection URL (auto-configured) |
+
+To set these:
+1. Click the "Secrets" (lock icon) in the left sidebar
+2. Add each variable with its value
 
 ## Design Colors
 - Primary Blue: #3b82f6
