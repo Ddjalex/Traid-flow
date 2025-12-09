@@ -23,7 +23,7 @@ function getResendCredentials() {
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         'Accept: application/json',
-        'X-Replit-Token: ' . $xReplitToken
+        'X_REPLIT_TOKEN: ' . $xReplitToken
     ]);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     
