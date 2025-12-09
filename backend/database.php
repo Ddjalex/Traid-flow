@@ -250,3 +250,56 @@ function getUserBalance($userId) {
         return null;
     }
 }
+
+function createTransaction($userId, $type, $amount, $description, $status = 'pending') {
+    $pdo = getDbConnection();
+    if (!$pdo) return false;
+    
+    try {
+        $stmt = $pdo->prepare("INSERT INTO transactions (user_id, type, amount, status, description) VALUES (?, ?, ?, ?, ?) RETURNING id");
+        $stmt->execute([$userId, $type, $amount, $status, $description]);
+        $result = $stmt->fetch();
+        return $result['id'];
+    } catch (PDOException $e) {
+        error_log("Create transaction failed: " . $e->getMessage());
+        return false;
+    }
+}
+
+function getUserTransactions($userId, $limit = 10) {
+    $pdo = getDbConnection();
+    if (!$pdo) return [];
+    
+    try {
+        $stmt = $pdo->prepare("SELECT * FROM transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?");
+        $stmt->execute([$userId, $limit]);
+        return $stmt->fetchAll();
+    } catch (PDOException $e) {
+        error_log("Get user transactions failed: " . $e->getMessage());
+        return [];
+    }
+}
+
+function getPendingTransactions($userId) {
+    $pdo = getDbConnection();
+    if (!$pdo) return ['deposits' => 0, 'withdrawals' => 0];
+    
+    try {
+        $stmt = $pdo->prepare("SELECT type, SUM(amount) as total FROM transactions WHERE user_id = ? AND status = 'pending' GROUP BY type");
+        $stmt->execute([$userId]);
+        $results = $stmt->fetchAll();
+        
+        $pending = ['deposits' => 0, 'withdrawals' => 0];
+        foreach ($results as $row) {
+            if ($row['type'] === 'deposit') {
+                $pending['deposits'] = floatval($row['total']);
+            } elseif ($row['type'] === 'withdrawal') {
+                $pending['withdrawals'] = floatval($row['total']);
+            }
+        }
+        return $pending;
+    } catch (PDOException $e) {
+        error_log("Get pending transactions failed: " . $e->getMessage());
+        return ['deposits' => 0, 'withdrawals' => 0];
+    }
+}
