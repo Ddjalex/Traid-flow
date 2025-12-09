@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['pending_verification_email']);
             
             flashMessage('success', 'Email verified successfully! Welcome to Trade Flow Globalex.');
-            redirect('index.php');
+            redirect('dashboard.php');
         } else {
             $error = 'Invalid or expired verification code. Please try again or request a new code.';
         }

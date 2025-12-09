@@ -70,6 +70,31 @@ function initDatabase() {
             )
         ");
         
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS user_balances (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER REFERENCES users(id) ON DELETE CASCADE UNIQUE,
+                balance DECIMAL(15,2) DEFAULT 0,
+                total_deposits DECIMAL(15,2) DEFAULT 0,
+                total_withdrawals DECIMAL(15,2) DEFAULT 0,
+                total_profit DECIMAL(15,2) DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ");
+        
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS transactions (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                type VARCHAR(50) NOT NULL,
+                amount DECIMAL(15,2) NOT NULL,
+                status VARCHAR(50) DEFAULT 'pending',
+                description TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ");
+        
         return true;
     } catch (PDOException $e) {
         error_log("Database initialization failed: " . $e->getMessage());
@@ -198,4 +223,30 @@ function verifyLogin($identifier, $password) {
     }
     
     return false;
+}
+
+function getUserBalance($userId) {
+    $pdo = getDbConnection();
+    if (!$pdo) return null;
+    
+    try {
+        $stmt = $pdo->prepare("SELECT * FROM user_balances WHERE user_id = ?");
+        $stmt->execute([$userId]);
+        $balance = $stmt->fetch();
+        
+        if (!$balance) {
+            $pdo->prepare("INSERT INTO user_balances (user_id) VALUES (?)")->execute([$userId]);
+            return [
+                'balance' => 0,
+                'total_deposits' => 0,
+                'total_withdrawals' => 0,
+                'total_profit' => 0
+            ];
+        }
+        
+        return $balance;
+    } catch (PDOException $e) {
+        error_log("Get user balance failed: " . $e->getMessage());
+        return null;
+    }
 }

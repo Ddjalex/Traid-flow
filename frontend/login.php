@@ -5,7 +5,7 @@ $error = '';
 $success = '';
 
 if (isLoggedIn()) {
-    redirect('index.php');
+    redirect('dashboard.php');
 }
 
 $flash = getFlashMessage();
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             
             $_SESSION['user_id'] = $user['id'];
-            redirect('index.php');
+            redirect('dashboard.php');
         } else {
             $error = 'Invalid email or password.';
         }
