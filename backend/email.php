@@ -1,6 +1,6 @@
 <?php
 function sendVerificationEmail($email, $name, $code) {
-    $brevoApiKey = getenv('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');
+    $brevoApiKey = getenv('BREVO_API_KEY');
     
     if (!$brevoApiKey) {
         error_log("BREVO_API_KEY not set");
