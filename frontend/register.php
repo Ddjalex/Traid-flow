@@ -34,6 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Password must be at least 8 characters.';
     } elseif (getUserByEmail($email)) {
         $error = 'An account with this email already exists.';
+    } elseif (getUserByUsername($username)) {
+        $error = 'This username is already taken. Please choose another.';
     } elseif (empty($account_type)) {
         $error = 'Please select at least one account type.';
     } else {
