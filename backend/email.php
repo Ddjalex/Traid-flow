@@ -1,64 +1,11 @@
 <?php
-function getResendCredentials() {
-    $hostname = getenv('REPLIT_CONNECTORS_HOSTNAME');
-    $replIdentity = getenv('REPL_IDENTITY');
-    $webReplRenewal = getenv('WEB_REPL_RENEWAL');
-    
-    if ($replIdentity) {
-        $xReplitToken = 'repl ' . $replIdentity;
-    } elseif ($webReplRenewal) {
-        $xReplitToken = 'depl ' . $webReplRenewal;
-    } else {
-        error_log("No Replit token found for connector authentication");
-        return null;
-    }
-    
-    if (!$hostname) {
-        error_log("REPLIT_CONNECTORS_HOSTNAME not set");
-        return null;
-    }
-    
-    $url = 'https://' . $hostname . '/api/v2/connection?include_secrets=true&connector_names=resend';
-    
-    $ch = curl_init($url);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        'Accept: application/json',
-        'X-Replit-Token: ' . $xReplitToken
-    ]);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-    
-    if ($httpCode !== 200) {
-        error_log("Failed to get Resend credentials: HTTP " . $httpCode);
-        return null;
-    }
-    
-    $data = json_decode($response, true);
-    
-    if (!isset($data['items'][0]['settings']['api_key'])) {
-        error_log("Resend API key not found in connector response");
-        return null;
-    }
-    
-    return [
-        'api_key' => $data['items'][0]['settings']['api_key'],
-        'from_email' => $data['items'][0]['settings']['from_email'] ?? 'onboarding@resend.dev'
-    ];
-}
-
 function sendVerificationEmail($email, $name, $code) {
-    $credentials = getResendCredentials();
+    $brevoApiKey = getenv('BREVO_API_KEY');
     
-    if (!$credentials) {
-        error_log("Resend credentials not available");
+    if (!$brevoApiKey) {
+        error_log("BREVO_API_KEY not set");
         return false;
     }
-    
-    $resendApiKey = $credentials['api_key'];
-    $fromEmail = $credentials['from_email'];
     
     $subject = "Verify Your Email - Trade Flow Globalex";
     
@@ -77,7 +24,7 @@ function sendVerificationEmail($email, $name, $code) {
             h1 { color: white; font-size: 28px; margin-bottom: 15px; text-align: center; }
             p { color: #9ca3af; line-height: 1.8; font-size: 16px; }
             .code-box { background: #0f1419; border-radius: 16px; padding: 30px; text-align: center; margin: 30px 0; border: 2px dashed #4f7df3; }
-            .code { font-size: 42px; font-weight: bold; letter-spacing: 12px; background: linear-gradient(135deg, #4f7df3 0%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+            .code { font-size: 42px; font-weight: bold; letter-spacing: 12px; background: linear-gradient(135deg, #4f7df3 0%, #8b5cf6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; color: #4f7df3; }
             .expires { color: #6b7280; font-size: 14px; margin-top: 15px; }
             .footer { text-align: center; margin-top: 30px; padding-top: 30px; border-top: 1px solid rgba(255,255,255,0.1); }
             .footer p { font-size: 13px; color: #6b7280; }
@@ -109,16 +56,25 @@ function sendVerificationEmail($email, $name, $code) {
     ";
     
     $data = [
-        'from' => 'Trade Flow Globalex <' . $fromEmail . '>',
-        'to' => [$email],
+        'sender' => [
+            'name' => 'Trade Flow Globalex',
+            'email' => 'noreply@tradeflowglobalex.com'
+        ],
+        'to' => [
+            [
+                'email' => $email,
+                'name' => $name
+            ]
+        ],
         'subject' => $subject,
-        'html' => $htmlContent
+        'htmlContent' => $htmlContent
     ];
     
-    $ch = curl_init('https://api.resend.com/emails');
+    $ch = curl_init('https://api.brevo.com/v3/smtp/email');
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        'Authorization: Bearer ' . $resendApiKey,
-        'Content-Type: application/json'
+        'accept: application/json',
+        'api-key: ' . $brevoApiKey,
+        'content-type: application/json'
     ]);
     curl_setopt($ch, CURLOPT_POST, true);
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
@@ -126,12 +82,19 @@ function sendVerificationEmail($email, $name, $code) {
     
     $response = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlError = curl_error($ch);
     curl_close($ch);
     
+    if ($curlError) {
+        error_log("cURL error: " . $curlError);
+        return false;
+    }
+    
     if ($httpCode >= 200 && $httpCode < 300) {
+        error_log("Email sent successfully to: " . $email);
         return true;
     }
     
-    error_log("Email sending failed: " . $response);
+    error_log("Email sending failed (HTTP $httpCode): " . $response);
     return false;
 }
