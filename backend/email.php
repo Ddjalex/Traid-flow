@@ -58,7 +58,7 @@ function sendVerificationEmail($email, $name, $code) {
     $data = [
         'sender' => [
             'name' => 'Trade Flow Globalex',
-            'email' => 'noreply@tradeflowglobalex.com'
+            'email' => 'almesagadw@gmail.com'
         ],
         'to' => [
             [
