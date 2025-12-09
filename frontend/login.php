@@ -4,6 +4,19 @@ $page_title = 'Login';
 $error = '';
 $success = '';
 
+if (isLoggedIn()) {
+    redirect('index.php');
+}
+
+$flash = getFlashMessage();
+if ($flash) {
+    if ($flash['type'] === 'success') {
+        $success = $flash['message'];
+    } else {
+        $error = $flash['message'];
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = filter_input(INPUT_POST, 'email', FILTER_SANITIZE_EMAIL);
     $password = $_POST['password'] ?? '';
@@ -11,7 +24,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($email) || empty($password)) {
         $error = 'Please fill in all fields.';
     } else {
-        $error = 'Invalid email or password.';
+        $user = verifyLogin($email, $password);
+        
+        if ($user) {
+            if (!$user['is_verified']) {
+                $_SESSION['pending_verification_user_id'] = $user['id'];
+                $_SESSION['pending_verification_email'] = $user['email'];
+                
+                $code = createVerificationCode($user['id']);
+                if ($code) {
+                    sendVerificationEmail($email, $user['name'], $code);
+                }
+                
+                flashMessage('info', 'Please verify your email to continue.');
+                redirect('verify.php');
+            }
+            
+            $_SESSION['user_id'] = $user['id'];
+            redirect('index.php');
+        } else {
+            $error = 'Invalid email or password.';
+        }
     }
 }
 
@@ -37,7 +70,7 @@ require_once 'includes/header.php';
             <form method="POST" class="auth-form">
                 <div class="form-group">
                     <label for="email">Email Address</label>
-                    <input type="email" id="email" name="email" required placeholder="Enter your email">
+                    <input type="email" id="email" name="email" required placeholder="Enter your email" value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>">
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>
