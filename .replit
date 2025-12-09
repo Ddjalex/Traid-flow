@@ -1,7 +1,7 @@
 run = "php -S 0.0.0.0:8000 -t ."
 
 entrypoint = "index.php"
-modules = ["php-8.2", "web", "nodejs-20", "nix"]
+modules = ["php-8.2", "web", "nodejs-20", "nix", "php-8.4"]
 
 [nix]
 channel = "stable-25_05"
@@ -15,12 +15,12 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 36263
-externalPort = 3001
-
-[[ports]]
 localPort = 41979
 externalPort = 3000
+
+[[ports]]
+localPort = 43641
+externalPort = 3001
 
 [agent]
 expertMode = true
