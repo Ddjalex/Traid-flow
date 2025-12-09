@@ -95,6 +95,21 @@ function initDatabase() {
             )
         ");
         
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS trades (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+                asset_type VARCHAR(50) NOT NULL,
+                pair VARCHAR(50) NOT NULL,
+                leverage INTEGER DEFAULT 5,
+                duration INTEGER DEFAULT 1,
+                side VARCHAR(10) NOT NULL,
+                amount DECIMAL(15,2) DEFAULT 0,
+                status VARCHAR(20) DEFAULT 'open',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ");
+        
         return true;
     } catch (PDOException $e) {
         error_log("Database initialization failed: " . $e->getMessage());

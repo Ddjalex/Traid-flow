@@ -1,0 +1,135 @@
+Build a PHP-based user dashboard page that displays 4 live data systems after the user logs in.
+Use only PHP, HTML, CSS, JavaScript. No Node.js, no React, no frameworks.
+
+After successful login, load a dashboard.php page that contains:
+
+1. Live TradingView Chart (free embed)
+
+Add a TradingView Advanced Real-Time Chart widget using the official TV JavaScript embed.
+
+Symbol default: NASDAQ:AMZN
+
+Theme: dark
+
+Full width responsive
+
+Show indicators, tools, and user interaction
+
+Use the embed script:
+
+<script src="https://s3.tradingview.com/tv.js"></script>
+
+
+Create a <div id="tv_chart"></div> and load the widget using JS.
+
+2. Cryptocurrency Market Table (CoinGecko API – free)
+
+Fetch real-time crypto market data from:
+
+https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=50&page=1
+
+
+Using PHP file_get_contents() and json_decode().
+
+Display table columns:
+
+coin image
+
+name
+
+market cap
+
+price
+
+total coins
+
+available supply
+
+Automatically refresh every 60 seconds using AJAX.
+
+3. Stock Market Table (Alpha Vantage free API)
+
+Use endpoint:
+
+https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=AMZN&apikey=DEMO
+
+
+Symbols to include:
+
+NASDAQ
+
+AAPL
+
+GOOGL
+
+NVAX
+
+AMZN
+
+TSLA
+
+Create a clean table showing:
+
+symbol
+
+current value
+
+change
+
+% change
+
+open
+
+high
+
+low
+
+Update every 60 seconds.
+
+4. Live Trading Panel UI (internal only)
+
+Create a trading input panel (no real trading). Only internal PHP processing.
+
+Elements:
+
+Asset Type (Crypto, Forex, Stocks)
+
+Asset Pair selection
+
+Leverage buttons (5x, 10x, 25x, 50x, 100x)
+
+Trade Duration slider (1 to 60 minutes)
+
+Buy / Sell buttons
+
+When user submits:
+
+Save the trade into MySQL table trades
+
+Columns: id, user_id, asset_type, pair, leverage, duration, side, timestamp
+
+No real broker execution
+
+Just save trade history
+
+Additional Requirements
+
+All 4 systems must be displayed on one dashboard page.
+
+Use Bootstrap 5 (CDN) for clean design.
+
+Make the page responsive and modern like a trading platform.
+
+Use simple PHP session authentication.
+
+Redirect guest users to login page.
+
+All API calls should be server-side PHP to avoid exposing keys.
+
+Put all code in /dashboard.php, /header.php, /footer.php, /api/ folder.
+
+✔️ Final Goal
+
+After the user logs in, they should see a professional trading dashboard with:
+TradingView chart + Live Crypto Table + Live Stock Table + Trading UI panel,
+exactly like a real trading platform.

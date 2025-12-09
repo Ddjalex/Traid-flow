@@ -22,6 +22,7 @@ $user_balance = getUserBalance($user['id']);
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/dashboard.css">
+    <script src="https://s3.tradingview.com/tv.js"></script>
 </head>
 <body class="dashboard-body">
     <div class="dashboard-wrapper">
@@ -178,79 +179,138 @@ $user_balance = getUserBalance($user['id']);
                         </div>
                     </div>
                 </div>
-                
-                <div class="quick-actions">
-                    <h2>Quick Actions</h2>
-                    <div class="actions-grid">
-                        <a href="deposit.php" class="action-card">
-                            <div class="action-icon deposit">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M12 5v14M5 12l7-7 7 7"></path>
-                                </svg>
+
+                <div class="trading-grid">
+                    <div class="chart-section">
+                        <div class="section-header">
+                            <h2>Live Chart</h2>
+                            <select id="chartSymbol" class="chart-symbol-select">
+                                <option value="NASDAQ:AMZN">AMZN</option>
+                                <option value="NASDAQ:AAPL">AAPL</option>
+                                <option value="NASDAQ:GOOGL">GOOGL</option>
+                                <option value="NASDAQ:TSLA">TSLA</option>
+                                <option value="NASDAQ:NVDA">NVDA</option>
+                                <option value="BINANCE:BTCUSDT">BTC/USDT</option>
+                                <option value="BINANCE:ETHUSDT">ETH/USDT</option>
+                                <option value="FX:EURUSD">EUR/USD</option>
+                            </select>
+                        </div>
+                        <div id="tv_chart"></div>
+                    </div>
+
+                    <div class="trading-panel">
+                        <div class="section-header">
+                            <h2>Place Trade</h2>
+                        </div>
+                        <form id="tradeForm" class="trade-form">
+                            <div class="form-group">
+                                <label>Asset Type</label>
+                                <div class="asset-type-buttons">
+                                    <button type="button" class="asset-btn active" data-type="crypto">Crypto</button>
+                                    <button type="button" class="asset-btn" data-type="forex">Forex</button>
+                                    <button type="button" class="asset-btn" data-type="stocks">Stocks</button>
+                                </div>
+                                <input type="hidden" name="asset_type" id="assetType" value="crypto">
                             </div>
-                            <span>Deposit Funds</span>
-                        </a>
-                        <a href="withdraw.php" class="action-card">
-                            <div class="action-icon withdraw">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M12 19V5M5 12l7 7 7-7"></path>
-                                </svg>
+
+                            <div class="form-group">
+                                <label>Asset Pair</label>
+                                <select name="pair" id="assetPair" required>
+                                    <option value="BTC/USDT">BTC/USDT</option>
+                                    <option value="ETH/USDT">ETH/USDT</option>
+                                    <option value="XRP/USDT">XRP/USDT</option>
+                                    <option value="SOL/USDT">SOL/USDT</option>
+                                </select>
                             </div>
-                            <span>Withdraw</span>
-                        </a>
-                        <a href="trade.php" class="action-card">
-                            <div class="action-icon trade">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M3 3v18h18"></path>
-                                    <path d="M18 17l-5-5-4 4-4-4"></path>
-                                </svg>
+
+                            <div class="form-group">
+                                <label>Amount ($)</label>
+                                <input type="number" name="amount" id="tradeAmount" min="10" step="1" value="100" required>
                             </div>
-                            <span>Start Trading</span>
-                        </a>
-                        <a href="profile.php" class="action-card">
-                            <div class="action-icon profile">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <circle cx="12" cy="7" r="4"></circle>
-                                    <path d="M5 21v-2a7 7 0 0114 0v2"></path>
-                                </svg>
+
+                            <div class="form-group">
+                                <label>Leverage</label>
+                                <div class="leverage-buttons">
+                                    <button type="button" class="leverage-btn" data-leverage="5">5x</button>
+                                    <button type="button" class="leverage-btn active" data-leverage="10">10x</button>
+                                    <button type="button" class="leverage-btn" data-leverage="25">25x</button>
+                                    <button type="button" class="leverage-btn" data-leverage="50">50x</button>
+                                    <button type="button" class="leverage-btn" data-leverage="100">100x</button>
+                                </div>
+                                <input type="hidden" name="leverage" id="leverage" value="10">
                             </div>
-                            <span>My Profile</span>
-                        </a>
+
+                            <div class="form-group">
+                                <label>Duration: <span id="durationValue">5</span> min</label>
+                                <input type="range" name="duration" id="duration" min="1" max="60" value="5" class="duration-slider">
+                            </div>
+
+                            <div class="trade-buttons">
+                                <button type="submit" class="trade-btn buy" data-side="buy">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 19V5M5 12l7-7 7 7"></path>
+                                    </svg>
+                                    Buy / Long
+                                </button>
+                                <button type="submit" class="trade-btn sell" data-side="sell">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 5v14M5 12l7 7 7-7"></path>
+                                    </svg>
+                                    Sell / Short
+                                </button>
+                            </div>
+                            <input type="hidden" name="side" id="tradeSide" value="">
+                        </form>
+                        <div id="tradeMessage" class="trade-message"></div>
                     </div>
                 </div>
-                
-                <div class="account-info-section">
-                    <h2>Account Information</h2>
-                    <div class="info-grid">
-                        <div class="info-item">
-                            <span class="info-label">Username</span>
-                            <span class="info-value"><?php echo htmlspecialchars($user['username'] ?? 'N/A'); ?></span>
+
+                <div class="markets-grid">
+                    <div class="market-section">
+                        <div class="section-header">
+                            <h2>Cryptocurrency Market</h2>
+                            <span class="refresh-timer" id="cryptoTimer">Refreshing in 60s</span>
                         </div>
-                        <div class="info-item">
-                            <span class="info-label">Email</span>
-                            <span class="info-value"><?php echo htmlspecialchars($user['email']); ?></span>
+                        <div class="table-responsive">
+                            <table class="market-table" id="cryptoTable">
+                                <thead>
+                                    <tr>
+                                        <th>Coin</th>
+                                        <th>Price</th>
+                                        <th>24h Change</th>
+                                        <th>Market Cap</th>
+                                        <th>Circulating Supply</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td colspan="5" class="loading">Loading crypto data...</td></tr>
+                                </tbody>
+                            </table>
                         </div>
-                        <div class="info-item">
-                            <span class="info-label">Phone</span>
-                            <span class="info-value"><?php echo htmlspecialchars($user['phone'] ?? 'N/A'); ?></span>
+                    </div>
+
+                    <div class="market-section">
+                        <div class="section-header">
+                            <h2>Stock Market</h2>
+                            <span class="refresh-timer" id="stockTimer">Refreshing in 60s</span>
                         </div>
-                        <div class="info-item">
-                            <span class="info-label">Country</span>
-                            <span class="info-value"><?php echo htmlspecialchars($user['country'] ?? 'N/A'); ?></span>
-                        </div>
-                        <div class="info-item">
-                            <span class="info-label">Account Type</span>
-                            <span class="info-value"><?php echo htmlspecialchars(str_replace(',', ', ', $user['account_type'] ?? 'Standard')); ?></span>
-                        </div>
-                        <div class="info-item">
-                            <span class="info-label">Status</span>
-                            <span class="info-value status-verified">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
-                                    <path d="M22 11.08V12a10 10 0 11-5.93-9.14"></path>
-                                    <polyline points="22,4 12,14.01 9,11.01"></polyline>
-                                </svg>
-                                Verified
-                            </span>
+                        <div class="table-responsive">
+                            <table class="market-table" id="stockTable">
+                                <thead>
+                                    <tr>
+                                        <th>Symbol</th>
+                                        <th>Price</th>
+                                        <th>Change</th>
+                                        <th>% Change</th>
+                                        <th>Open</th>
+                                        <th>High</th>
+                                        <th>Low</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td colspan="7" class="loading">Loading stock data...</td></tr>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -262,6 +322,181 @@ $user_balance = getUserBalance($user['id']);
         document.querySelector('.mobile-sidebar-toggle')?.addEventListener('click', function() {
             document.querySelector('.dashboard-sidebar').classList.toggle('active');
         });
+
+        let tvWidget;
+        function loadChart(symbol) {
+            if (tvWidget) {
+                tvWidget.remove();
+            }
+            tvWidget = new TradingView.widget({
+                "width": "100%",
+                "height": 400,
+                "symbol": symbol,
+                "interval": "15",
+                "timezone": "Etc/UTC",
+                "theme": "dark",
+                "style": "1",
+                "locale": "en",
+                "toolbar_bg": "#1a2332",
+                "enable_publishing": false,
+                "hide_top_toolbar": false,
+                "hide_legend": false,
+                "save_image": false,
+                "container_id": "tv_chart",
+                "backgroundColor": "#1a2332"
+            });
+        }
+        loadChart('NASDAQ:AMZN');
+
+        document.getElementById('chartSymbol').addEventListener('change', function() {
+            loadChart(this.value);
+        });
+
+        function fetchCryptoData() {
+            fetch('api/crypto.php')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) {
+                        console.error(data.error);
+                        return;
+                    }
+                    const tbody = document.querySelector('#cryptoTable tbody');
+                    tbody.innerHTML = data.slice(0, 10).map(coin => `
+                        <tr>
+                            <td class="coin-cell">
+                                <img src="${coin.image}" alt="${coin.name}" width="24" height="24">
+                                <span>${coin.name}</span>
+                                <small>${coin.symbol}</small>
+                            </td>
+                            <td>$${parseFloat(coin.price).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 6})}</td>
+                            <td class="${coin.price_change_24h >= 0 ? 'positive' : 'negative'}">
+                                ${coin.price_change_24h >= 0 ? '+' : ''}${parseFloat(coin.price_change_24h).toFixed(2)}%
+                            </td>
+                            <td>$${formatNumber(coin.market_cap)}</td>
+                            <td>${formatNumber(coin.circulating_supply)}</td>
+                        </tr>
+                    `).join('');
+                })
+                .catch(err => console.error('Crypto fetch error:', err));
+        }
+
+        function fetchStockData() {
+            fetch('api/stocks.php')
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.querySelector('#stockTable tbody');
+                    tbody.innerHTML = data.map(stock => `
+                        <tr>
+                            <td><strong>${stock.symbol}</strong></td>
+                            <td>$${parseFloat(stock.price).toFixed(2)}</td>
+                            <td class="${stock.change >= 0 ? 'positive' : 'negative'}">
+                                ${stock.change >= 0 ? '+' : ''}${parseFloat(stock.change).toFixed(2)}
+                            </td>
+                            <td class="${parseFloat(stock.change_percent) >= 0 ? 'positive' : 'negative'}">
+                                ${parseFloat(stock.change_percent) >= 0 ? '+' : ''}${parseFloat(stock.change_percent).toFixed(2)}%
+                            </td>
+                            <td>$${parseFloat(stock.open).toFixed(2)}</td>
+                            <td>$${parseFloat(stock.high).toFixed(2)}</td>
+                            <td>$${parseFloat(stock.low).toFixed(2)}</td>
+                        </tr>
+                    `).join('');
+                })
+                .catch(err => console.error('Stock fetch error:', err));
+        }
+
+        function formatNumber(num) {
+            if (num >= 1e12) return (num / 1e12).toFixed(2) + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(2) + 'K';
+            return num?.toLocaleString() || '0';
+        }
+
+        fetchCryptoData();
+        fetchStockData();
+
+        let cryptoTimer = 60, stockTimer = 60;
+        setInterval(() => {
+            cryptoTimer--;
+            document.getElementById('cryptoTimer').textContent = `Refreshing in ${cryptoTimer}s`;
+            if (cryptoTimer <= 0) {
+                fetchCryptoData();
+                cryptoTimer = 60;
+            }
+        }, 1000);
+
+        setInterval(() => {
+            stockTimer--;
+            document.getElementById('stockTimer').textContent = `Refreshing in ${stockTimer}s`;
+            if (stockTimer <= 0) {
+                fetchStockData();
+                stockTimer = 60;
+            }
+        }, 1000);
+
+        const assetPairs = {
+            crypto: ['BTC/USDT', 'ETH/USDT', 'XRP/USDT', 'SOL/USDT', 'BNB/USDT', 'ADA/USDT'],
+            forex: ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'NZD/USD'],
+            stocks: ['AAPL', 'GOOGL', 'AMZN', 'TSLA', 'NVDA', 'MSFT']
+        };
+
+        document.querySelectorAll('.asset-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.asset-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                const type = this.dataset.type;
+                document.getElementById('assetType').value = type;
+                
+                const pairSelect = document.getElementById('assetPair');
+                pairSelect.innerHTML = assetPairs[type].map(p => `<option value="${p}">${p}</option>`).join('');
+            });
+        });
+
+        document.querySelectorAll('.leverage-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.leverage-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById('leverage').value = this.dataset.leverage;
+            });
+        });
+
+        document.getElementById('duration').addEventListener('input', function() {
+            document.getElementById('durationValue').textContent = this.value;
+        });
+
+        document.querySelectorAll('.trade-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                document.getElementById('tradeSide').value = this.dataset.side;
+                submitTrade();
+            });
+        });
+
+        function submitTrade() {
+            const form = document.getElementById('tradeForm');
+            const formData = new FormData(form);
+            const messageDiv = document.getElementById('tradeMessage');
+
+            fetch('api/trade.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    messageDiv.className = 'trade-message success';
+                    messageDiv.textContent = data.message;
+                } else {
+                    messageDiv.className = 'trade-message error';
+                    messageDiv.textContent = data.error || 'Trade failed';
+                }
+                setTimeout(() => messageDiv.textContent = '', 5000);
+            })
+            .catch(err => {
+                messageDiv.className = 'trade-message error';
+                messageDiv.textContent = 'Connection error';
+            });
+        }
     </script>
 </body>
 </html>
