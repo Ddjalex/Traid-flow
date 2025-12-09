@@ -1,11 +1,64 @@
 <?php
-function sendVerificationEmail($email, $name, $code) {
-    $resendApiKey = getenv('RESEND_API_KEY');
+function getResendCredentials() {
+    $hostname = getenv('REPLIT_CONNECTORS_HOSTNAME');
+    $replIdentity = getenv('REPL_IDENTITY');
+    $webReplRenewal = getenv('WEB_REPL_RENEWAL');
     
-    if (!$resendApiKey) {
-        error_log("Resend API key not configured");
+    if ($replIdentity) {
+        $xReplitToken = 'repl ' . $replIdentity;
+    } elseif ($webReplRenewal) {
+        $xReplitToken = 'depl ' . $webReplRenewal;
+    } else {
+        error_log("No Replit token found for connector authentication");
+        return null;
+    }
+    
+    if (!$hostname) {
+        error_log("REPLIT_CONNECTORS_HOSTNAME not set");
+        return null;
+    }
+    
+    $url = 'https://' . $hostname . '/api/v2/connection?include_secrets=true&connector_names=resend';
+    
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        'Accept: application/json',
+        'X_REPLIT_TOKEN: ' . $xReplitToken
+    ]);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    
+    if ($httpCode !== 200) {
+        error_log("Failed to get Resend credentials: HTTP " . $httpCode);
+        return null;
+    }
+    
+    $data = json_decode($response, true);
+    
+    if (!isset($data['items'][0]['settings']['api_key'])) {
+        error_log("Resend API key not found in connector response");
+        return null;
+    }
+    
+    return [
+        'api_key' => $data['items'][0]['settings']['api_key'],
+        'from_email' => $data['items'][0]['settings']['from_email'] ?? 'onboarding@resend.dev'
+    ];
+}
+
+function sendVerificationEmail($email, $name, $code) {
+    $credentials = getResendCredentials();
+    
+    if (!$credentials) {
+        error_log("Resend credentials not available");
         return false;
     }
+    
+    $resendApiKey = $credentials['api_key'];
+    $fromEmail = $credentials['from_email'];
     
     $subject = "Verify Your Email - Trade Flow Globalex";
     
@@ -56,7 +109,7 @@ function sendVerificationEmail($email, $name, $code) {
     ";
     
     $data = [
-        'from' => 'Trade Flow Globalex <onboarding@resend.dev>',
+        'from' => 'Trade Flow Globalex <' . $fromEmail . '>',
         'to' => [$email],
         'subject' => $subject,
         'html' => $htmlContent
