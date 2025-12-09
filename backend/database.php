@@ -7,7 +7,16 @@ function getDbConnection() {
     }
     
     try {
-        $pdo = new PDO($database_url);
+        $parsed = parse_url($database_url);
+        $host = $parsed['host'] ?? 'localhost';
+        $port = $parsed['port'] ?? 5432;
+        $dbname = ltrim($parsed['path'] ?? '', '/');
+        $user = $parsed['user'] ?? '';
+        $pass = $parsed['pass'] ?? '';
+        
+        $dsn = "pgsql:host={$host};port={$port};dbname={$dbname}";
+        
+        $pdo = new PDO($dsn, $user, $pass);
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         return $pdo;
